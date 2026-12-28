@@ -30,13 +30,18 @@
         });
     };
 
+    function describe(value) {
+        if (value instanceof Error) return value.message + ' ' + value.stack;
+        try { return typeof value === 'object' ? JSON.stringify(value) : value; } catch (e) { return value; }
+    }
+
     // Errors of the page belong in the log a tester shares.
     function log(text) {
         native.postMessage(JSON.stringify({ id: 0, type: 6, args: ['log', String(text).slice(0, 1000)] }));
     }
     var consoleError = console.error;
     console.error = function () {
-        log('error: ' + Array.prototype.map.call(arguments, function (a) { return a && a.stack || a; }).join(' '));
+        log('error: ' + Array.prototype.map.call(arguments, describe).join(' '));
         consoleError.apply(console, arguments);
     };
     window.addEventListener('error', function (event) { log('uncaught: ' + (event.message || 'failed to load ' + (event.target && event.target.src))); }, true);

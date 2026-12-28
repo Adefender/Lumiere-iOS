@@ -4,6 +4,7 @@ import Foundation
 enum NodeRunner {
     static let webUi = URL(string: "http://127.0.0.1:11480/")!
     static let streamingServer = "http://127.0.0.1:11470/"
+    static let streamingServerSettings = URL(string: "http://127.0.0.1:11470/settings")!
     private static var started = false
 
     static func start() {

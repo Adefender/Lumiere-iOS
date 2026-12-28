@@ -14,7 +14,7 @@
     location.hash = '#/settings';
     await wait(2000);
     step('settings');
-    await wait(5000);
+    await wait(9000);
     location.hash = '#/player/eJyrViotylGyUsooKSmw0tc3NDLXM9Az0DO0sjCwtNRPzsks0MvNLlPSUcpLzE1VslIKSS0uUaoFAKalD7E%3D';
     for (let i = 0; i < 60 && !(seen['time-pos'] > 6); i++) await wait(500);
     // As with Settings > Player > Style ASS subtitles.

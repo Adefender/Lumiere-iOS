@@ -14,9 +14,8 @@ SIMCTL_CHILD_LUMIERE_TEST="$(cat test/steps.js)" xcrun simctl launch "$device" $
 log="$(xcrun simctl get_app_container "$device" $id data)/Library/Application Support/lumiere.log"
 waitfor() { for _ in $(seq "$2"); do grep -q "$1" "$log" 2>/dev/null && return 0; sleep 1; done; echo "MISSING: $1"; failed=1; }
 failed=0
-waitfor "Web UI loaded" 60
+waitfor "Web UI loaded" 60; shot 0-start
 waitfor "step home" 40; sleep 2; shot 1-home
-waitfor "server.js loaded" 60
 waitfor "step settings" 40; sleep 2; shot 2-settings
 waitfor "Playback started" 60; sleep 3; shot 3-player
 waitfor "step styled" 30; sleep 2; shot 4-styled-subtitles

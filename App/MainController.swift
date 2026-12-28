@@ -15,6 +15,7 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
 
     private var inPlayer = false
     private var landscape = false
+    private var orientationBefore = UIInterfaceOrientation.portrait
     private var playing = false
     private var appReady = false
     private var pendingMedia: String?
@@ -93,13 +94,41 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
         for attempt in 0..<240 {
             if await NodeRunner.answers(NodeRunner.webUi) {
                 Log.write("Web UI answered at attempt \(attempt + 1)")
+                // The page looks for the streaming server only once, and plays nothing without it.
+                let ready = await streamingServerAnswers(seconds: 25)
                 webView.load(URLRequest(url: NodeRunner.webUi))
+                if !ready { await reloadOnceStreamingServerAnswers() }
                 return
             }
             try? await Task.sleep(nanoseconds: 250_000_000)
         }
         Log.write("Web UI never answered")
         splash.text = "Lumière couldn't start.\nShake the phone to share its log."
+    }
+
+    /// On the first start the server is still being downloaded.
+    private func streamingServerAnswers(seconds: Double) async -> Bool {
+        let start = Date()
+        while Date().timeIntervalSince(start) < seconds {
+            if await NodeRunner.answers(NodeRunner.streamingServerSettings) {
+                Log.write("Streaming server answered after \(Int(Date().timeIntervalSince(start))) s")
+                return true
+            }
+            if Date().timeIntervalSince(start) > 3 { splash.text = "Getting the streaming server…" }
+            try? await Task.sleep(nanoseconds: 250_000_000)
+        }
+        return false
+    }
+
+    /// Without internet, say: the library and downloads of the page work, playback follows.
+    private func reloadOnceStreamingServerAnswers() async {
+        Log.write("Going on without the streaming server")
+        while !(await NodeRunner.answers(NodeRunner.streamingServerSettings)) {
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+        }
+        while inPlayer { try? await Task.sleep(nanoseconds: 1_000_000_000) }
+        Log.write("Streaming server answered late, loading the page again")
+        webView.reload()
     }
 
     // MARK: Page
@@ -187,9 +216,10 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
         let now = url?.fragment?.hasPrefix("/player") ?? false
         guard now != inPlayer else { return }
         inPlayer = now
+        if now { orientationBefore = view.window?.windowScene?.interfaceOrientation ?? .portrait }
         // A swipe from the edge would leave the video.
         webView.allowsBackForwardNavigationGestures = !now
-        setLandscape(now)
+        if now { setLandscape(true) } else { leaveLandscape() }
         setNeedsStatusBarAppearanceUpdate()
         setNeedsUpdateOfHomeIndicatorAutoHidden()
         setNeedsUpdateOfScreenEdgesDeferringSystemGestures()
@@ -203,6 +233,17 @@ final class MainController: UIViewController, WKNavigationDelegate, WKUIDelegate
             Log.write("Can't turn: \(error.localizedDescription)")
         }
         bridge.signal("win-visibility-changed", ["visible": true, "visibility": 1, "isFullscreen": on] as [String: Any])
+    }
+
+    /// Back to how the phone was before the video; iOS would stay in landscape until the phone is turned.
+    private func leaveLandscape() {
+        landscape = false
+        setNeedsUpdateOfSupportedInterfaceOrientations()
+        let mask: UIInterfaceOrientationMask = orientationBefore.isLandscape ? .landscape : .portrait
+        view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { error in
+            Log.write("Can't turn back: \(error.localizedDescription)")
+        }
+        bridge.signal("win-visibility-changed", ["visible": true, "visibility": 1, "isFullscreen": false] as [String: Any])
     }
 
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
