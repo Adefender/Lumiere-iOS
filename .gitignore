@@ -1,0 +1,7 @@
+# Downloaded, built or generated; see scripts/prepare.sh and project.yml
+.cache/
+build/
+Vendor/
+Lumiere.xcodeproj/
+nodejs-project/web/
+.DS_Store
