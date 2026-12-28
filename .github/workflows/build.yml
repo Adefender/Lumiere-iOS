@@ -29,6 +29,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: web, path: nodejs-project/web, retention-days: 1 }
 
+  # One job, as GitHub often has few free Macs.
   iphone:
     needs: web
     runs-on: macos-26
@@ -52,22 +53,14 @@ jobs:
           ls -la build/Lumiere.ipa; plutil -p build/ipa/Payload/Lumiere.app/Info.plist | grep -E 'Version|Identifier'
       - uses: actions/upload-artifact@v4
         with: { name: Lumiere-ipa, path: build/Lumiere.ipa }
-
-  simulator:
-    needs: web
-    runs-on: macos-26
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: web, path: nodejs-project/web }
-      - run: brew install xcodegen && bash scripts/prepare.sh
-      - name: Build
+      - name: Build for the simulator
         run: |
           set -o pipefail
           xcodebuild build -project Lumiere.xcodeproj -scheme Lumiere -configuration Debug -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/dd ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | grep -E 'error:|warning: .*App/|BUILD'
-      - run: bash scripts/simulate.sh build/dd/Build/Products/Debug-iphonesimulator/Lumiere.app
+      - name: Try it in the simulator
+        timeout-minutes: 12
+        run: bash scripts/simulate.sh build/dd/Build/Products/Debug-iphonesimulator/Lumiere.app
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: simulator, path: build/simulator, if-no-files-found: ignore }
