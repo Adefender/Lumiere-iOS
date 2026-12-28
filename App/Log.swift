@@ -6,6 +6,13 @@ enum Log {
     static let file = folder.appendingPathComponent("lumiere.log")
     static let previous = folder.appendingPathComponent("lumiere-previous.log")
 
+    private static let time: DateFormatter = {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "HH:mm:ss.SSS"
+        return format
+    }()
+
     static func start() {
         let files = FileManager.default
         try? files.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -19,7 +26,7 @@ enum Log {
     }
 
     static func write(_ text: String) {
-        print("[app] \(text)")
+        print("[app \(time.string(from: Date()))] \(text)")
     }
 
     /// Both logs without what is private: addresses keep only their host, as add-on and debrid keys are part of them.

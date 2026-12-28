@@ -47,9 +47,15 @@ final class MpvPlayer {
             ("video-rotate", "no"), ("idle", "yes"), ("keep-open", "no"), ("volume-max", "200"),
             ("cache", "yes"), ("demuxer-max-bytes", "80MiB"), ("demuxer-max-back-bytes", "20MiB"),
             ("sub-font", "Helvetica Neue"),
+            // The page has its own controls and messages.
+            ("osd-level", "0"),
         ] {
             check(mpv_set_option_string(mpv, name, value), name)
         }
+        #if targetEnvironment(simulator)
+        // The simulator's Metal driver crashes when subtitles are uploaded as an overlay; draw them into the picture.
+        check(mpv_set_option_string(mpv, "vf", "sub"), "vf")
+        #endif
         check(mpv_initialize(mpv), "initialize")
         mpv_set_wakeup_callback(mpv, { context in
             guard let context else { return }
